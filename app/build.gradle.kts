@@ -40,35 +40,53 @@ fun ndkHome(): String? {
     ).firstOrNull { file(it).exists() }
 }
 
+// Target selection: -PsamtimerTarget=a366e builds the SM-A366E
+// (A366EXXUCDZIF / 6.6.118) offset profile; the default is the original
+// SM-S921N (e1s / 6.1.162) profile.
+val payloadTarget = (project.findProperty("samtimerTarget") as String?)
+    ?.lowercase() ?: "e1s"
+val payloadDefines =
+    if (payloadTarget == "a366e") listOf("-DSAMTIMER_TARGET_A366E=1")
+    else emptyList()
+
 val buildPayload by tasks.registering(Exec::class) {
     group = "build"
-    description = "Builds the timer exploit payload into jniLibs (arm64)"
+    description = "Builds the timer exploit payload into jniLibs (arm64, target=$payloadTarget)"
     val src = file("src/main/cpp/timer.c")
     val out = file("src/main/jniLibs/arm64-v8a/libtimer.so")
     inputs.file(src)
     inputs.files(fileTree("src/main/cpp") { include("*.h") })
+    inputs.property("payloadTarget", payloadTarget)
     outputs.file(out)
     doFirst {
         val ndk = ndkHome()
             ?: throw GradleException(
-                "NDK not found — set ANDROID_NDK_HOME or ndk.dir in local.properties"
+                "NDK not found - set ANDROID_NDK_HOME or ndk.dir in local.properties"
             )
-        val cc = "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
+        val isWindows = System.getProperty("os.name")
+            .lowercase().contains("win")
+        val hostTag = if (isWindows) "windows-x86_64" else "linux-x86_64"
+        val ccName =
+            if (isWindows) "aarch64-linux-android34-clang.cmd"
+            else "aarch64-linux-android34-clang"
+        val cc = "$ndk/toolchains/llvm/prebuilt/$hostTag/bin/$ccName"
         if (!file(cc).exists()) throw GradleException("clang not found: $cc")
         out.parentFile.mkdirs()
-        logger.lifecycle("payload: $src -> $out")
-        commandLine(
-            cc,
+        logger.lifecycle("payload: $src -> $out (target=$payloadTarget)")
+        val args = listOf(
             "-O2", "-std=gnu11", "-static",
-            "-ffunction-sections", "-fdata-sections",
+            "-ffunction-sections", "-fdata-sections"
+        ) + payloadDefines + listOf(
             src.absolutePath, "-o", out.absolutePath
         )
+        if (isWindows) commandLine(listOf("cmd", "/c", cc) + args)
+        else commandLine(listOf(cc) + args)
     }
 }
 
 android {
     namespace = "com.roottimer.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.roottimer.app"

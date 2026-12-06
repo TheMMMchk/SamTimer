@@ -18,6 +18,15 @@
 #ifndef OFFSETS_H
 #define OFFSETS_H
 
+/*
+ * Per-target constants.  The app payload is built for one target at a time;
+ * build with -DSAMTIMER_TARGET_A366E for SM-A366E (A366EXXUCDZIF, 6.6.118).
+ * The default remains the original SM-S921N (e1s, 6.1.162) profile.
+ */
+#if defined(SAMTIMER_TARGET_A366E)
+#include "offsets_a366e.h"
+#else
+
 /* Page-size assumption: the linear-map pfn math and the order-1 reclaim
  * channel both hard-code 4 KB pages.  16 KB-page devices need a port. */
 #define PAGE 4096UL
@@ -229,6 +238,8 @@ struct umh_subprocess_info
 /* Validated on e1s by the umh dry run: the kernel is loaded at the DRAM
  * base (unslid; slide is added at use). */
 #define KERNEL_PHYS_LOAD 0x80000000ULL
+/* e1s loads the image at cand + the (virtual==physical) KASLR slide. */
+#define KERNEL_PHYS_USES_SLIDE 1
 /* Unslid kernel phys-base candidates for the dry-run validation loop. */
 #define KERNEL_PHYS_CANDIDATES \
     0x80000000ULL, 0xa8000000ULL, 0xa0000000ULL, 0x88000000ULL, \
@@ -241,5 +252,7 @@ struct umh_subprocess_info
  */
 #define POOL_NR_WORKERS_OFF 0x38
 #define POOL_NR_IDLE_OFF 0x3c
+
+#endif /* !SAMTIMER_TARGET_A366E */
 
 #endif /* OFFSETS_H */

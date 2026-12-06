@@ -166,7 +166,7 @@ class AutoRootWorker(ctx: Context, params: WorkerParameters) :
             )
             }
 
-        if (!latch.await(9, TimeUnit.MINUTES)) {
+        if (!latch.await(20, TimeUnit.MINUTES)) {
             runCatching { Shizuku.unbindUserService(args, conn, true) }
             return fail(
                 applicationContext.getString(R.string.notif_fail),

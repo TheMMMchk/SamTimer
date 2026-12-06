@@ -35,8 +35,10 @@ class RootService(private val context: Context) : IRootService.Stub() {
         private const val INJECT_TIMEOUT_SEC = 420L
         /** One run per boot: e12 starts reliably around 5-10 min uptime. */
         private const val MIN_UPTIME_SEC = 300L
+        /** If the system never quiets down, start anyway at this uptime. */
+        private const val FORCE_UPTIME_SEC = 600L
         private const val MAX_SETTLE_WAIT_SEC = 900L
-        private const val MAX_LOAD1 = 6.0
+        private const val MAX_LOAD1 = 8.0
         private const val BOOT_ID = "/proc/sys/kernel/random/boot_id"
     }
 
@@ -104,12 +106,16 @@ class RootService(private val context: Context) : IRootService.Stub() {
                 log(callback, "quiet gate ok (uptime=${up}s load1=$load)")
                 return true
             }
+            if (up >= FORCE_UPTIME_SEC) {
+                log(callback, "quiet gate: uptime=${up}s reached, starting (load1=$load)")
+                return true
+            }
             if (SystemClock.elapsedRealtime() >= deadline) {
                 log(callback, "quiet gate timeout (uptime=${up}s load1=$load); running anyway")
                 return true
             }
             log(callback, "quiet gate: uptime=${up}s load1=$load " +
-                "(need >=${MIN_UPTIME_SEC}s and <=${MAX_LOAD1})")
+                "(need >=${MIN_UPTIME_SEC}s and <=${MAX_LOAD1}, force at ${FORCE_UPTIME_SEC}s)")
             Thread.sleep(5_000L)
         }
     }

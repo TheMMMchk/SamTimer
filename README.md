@@ -56,8 +56,9 @@ clean boot, two successful runs (Samsung KernelSU manager shows Working / Jailbr
 - `PLANT_PARK_ON_MISS`: a missed plant parks instead of repair/retry (the retry path used to
   oops in `rb_next`).
 - `UMH_PARK_AFTER_SUCCESS`, `KEEP_PANIC_ON_WARN_OFF`: no `panic_on_warn` re-arm, no stale-node walk.
-- App side: quiet gate (uptime ≥ 300 s, 1-min load ≤ 6), one run per boot (`boot_id` marker),
-  early success on `KSU_LOADED`, payload exec from the KDP-tested `/data/local/tmp` path.
+- App side: quiet gate (uptime ≥ 300 s, 1-min load ≤ 8, forced at 600 s), one run per boot
+  (`boot_id` marker), early success on `KSU_LOADED`, payload exec from the KDP-tested
+  `/data/local/tmp` path.
 
 ## Features
 
@@ -109,8 +110,9 @@ java -classpath gradle\wrapper\gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 1. Start Shizuku (Wireless debugging), open SamTimer, grant Shizuku access.
 2. Tap **Root now** → confirm.
-3. The service waits for a quiet window (uptime ≥ 5 min, load ≤ 6), then runs the exploit.
-   A run takes ~15 s to load the module; the whole gate can take several minutes.
+3. The service waits for a quiet window (uptime ≥ 5 min, load ≤ 8; forced at 10 min),
+   then runs the exploit. A run takes ~15 s to load the module; the gate usually starts in
+   6–10 minutes.
 4. When it succeeds, the **Samsung KernelSU manager** shows Working / Jailbreak mode; grant
    `su` to your apps there.
 5. Root is cleared on reboot. Re-run after each boot or enable auto-root.

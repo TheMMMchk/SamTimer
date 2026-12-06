@@ -10,10 +10,10 @@ late-load module.
 
 > [!WARNING]
 > For devices you own or are explicitly authorized to test. The timer UAF is probabilistic.
-> A missed plant parks the exploit process, so the phone must be **hard-reset** (Volume Down +
-> Power, ~10 s) before another run. Never kill the parked process and never use a normal reboot
-> while it is alive — the timer cleanup can oops the kernel. A hard reset always restores a
-> clean, unrooted state.
+> On success the payload exits cleanly; a missed plant parks the process with the stale timer
+> node held. Never kill the parked process while the system is running — the reap can oops the
+> kernel. A normal reboot usually clears it; if the phone hangs, hard-reset (Volume Down +
+> Power, ~10 s). A reset always restores a clean, unrooted state.
 
 ## This fork
 
@@ -54,8 +54,9 @@ clean boot, two successful runs (Samsung KernelSU manager shows Working / Jailbr
   KernelSU-Next only as a fallback.
 - Samsung v2.2 `ksud late-load --kmi android15-6.6 --package-name me.weishu.kernelsu`.
 - `PLANT_PARK_ON_MISS`: a missed plant parks instead of repair/retry (the retry path used to
-  oops in `rb_next`).
-- `UMH_PARK_AFTER_SUCCESS`, `KEEP_PANIC_ON_WARN_OFF`: no `panic_on_warn` re-arm, no stale-node walk.
+  oops in `rb_next`). On a successful run (`held=0`, UMH confirmed) the payload exits and leaves
+  no holder behind.
+- `KEEP_PANIC_ON_WARN_OFF`: no `panic_on_warn` re-arm, no stale-node walk.
 - App side: quiet gate (uptime ≥ 300 s, 1-min load ≤ 8, forced at 600 s), one run per boot
   (`boot_id` marker), early success on `KSU_LOADED`, payload exec from the KDP-tested
   `/data/local/tmp` path.
@@ -119,9 +120,9 @@ java -classpath gradle\wrapper\gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 ### If the plant misses
 
-The exploit parks with the stale timer node held. **Hard-reset** (Volume Down + Power, ~10 s)
-before another run. Do not use `adb reboot`, do not kill the parked `ksuhelperd`/payload
-process, and do not start a second run in the same boot.
+The exploit parks with the stale timer node held. Never kill the parked payload
+while the system is running. A normal reboot usually clears it; if the phone hangs on shutdown,
+hard-reset (Volume Down + Power, ~10 s). Do not start a second run in the same boot.
 
 ## Troubleshooting
 
@@ -134,6 +135,8 @@ process, and do not start a second run in the same boot.
   phone hard-resets itself; no persistent damage. Boot clean and retry.
 - **`su` not found** — the module is live but the manager has not allowlisted the shell/app UID.
   Grant it in the Samsung KernelSU manager.
+- **Gradle: “Failed to create MD5 hash … Program.class as it does not exist”** — a corrupted
+  Kotlin DSL script cache. Delete `~/.gradle/caches/<gradle-version>/kotlin-dsl` and rebuild.
 
 ## Chain
 

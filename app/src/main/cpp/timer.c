@@ -3980,23 +3980,15 @@ static int umhpipe_main(unsigned char *raw)
     logf("[+] umhpipe done held=%d ready=%d\n", g_held, ready);
     if (g_held)
         park_forever("zombies held");
-#ifdef UMH_PARK_AFTER_SUCCESS
     /*
-     * Never return after touching the timer queues on this target.  The
-     * plant leaves a stale node and exit_path -> posix_cpu_timers_exit ->
-     * timerqueue_del warns (lib/timerqueue.c:55).  That is harmless while
-     * panic_on_warn=0, but the app used to re-arm panic_on_warn=1 and the
-     * next WARN panicked the device (observed in dropbox).  Parking keeps
-     * the shell alive (and the pipe page owned) until the hard reset.
+     * Success (ready=1) means the kernel consumed the fake work and the
+     * helper shell is running: the page is no longer needed, so exit and
+     * leave no parked holder behind (same rule as TimerRoot when every
+     * plant was reclaimed).  Only an unconfirmed work item keeps the page
+     * parked.  The g_held check above still parks any unreclaimed plant.
      */
-    if (pub_entry)
-        park_forever(ready
-                         ? "root injected -- holding the pipe page (do not kill)"
-                         : "umh work pending -- holding the page (do not kill)");
-#else
     if (!ready && pub_entry)
         park_forever("umh work pending -- holding the page (do not kill)");
-#endif
     return 0;
 }
 

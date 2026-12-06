@@ -42,7 +42,7 @@ Bootloader stays locked — nothing is flashed.
 | Root lifetime | Per-boot (late-load lives in RAM; cleared on reboot) |
 
 Verified on **SM-A366E**, kernel `6.6.118-android15-8-34442516-user-abA366EXXUCDZIF-4k`,
-clean boot, three successful runs (Samsung KernelSU manager shows Working / Jailbreak mode).
+clean boot, two successful runs (Samsung KernelSU manager shows Working / Jailbreak mode).
 
 ### Fork changes
 
@@ -151,7 +151,7 @@ process, and do not start a second run in the same boot.
 ## Notes
 
 - The offsets are for **A366EXXUCDZIF** only. A different build needs its own profile.
-- The exploit is probabilistic: three runs succeeded on this firmware; misses park (safe hard
+- The exploit is probabilistic: two runs succeeded on this firmware; misses park (safe hard
   reset), and the UMH publish race can rarely end in a watchdog reset.
 - `CONFIG_MODULE_SIG_FORCE` is not set, so the Samsung ksud's module loads without a
   boot-image patch. The bootloader remains locked (`ro.boot.flash.locked=1`, verified boot green).
@@ -172,3 +172,4 @@ process, and do not start a second run in the same boot.
 
 One-tap Android root for the Samsung Galaxy A36 5G (SM-A366E), built around the
 CVE-2026-98260 timer exploit.
+
